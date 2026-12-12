@@ -1,7 +1,6 @@
 __pycache__/
 *.pyc
 .pytest_cache/
-.env
 users.db
 Downloads/*
 !Downloads/.gitkeep
@@ -10,3 +9,5 @@ users.db
 data/
 .venv/
 t.json
+config.bat
+node_modules
