@@ -1,0 +1,5 @@
+Table: users
+id,name,email,city
+1,Ram,r@x.com,Chennai
+2,Priya,p@x.com,Chennai
+

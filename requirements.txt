@@ -1,0 +1,9 @@
+fastapi
+uvicorn
+sqlalchemy
+bcrypt
+PyJWT
+requests
+pydantic
+pytest
+httpx

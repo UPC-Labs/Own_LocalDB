@@ -1,0 +1,47 @@
+s{
+    "users": {
+        "columns": [
+            "id",
+            "name",
+            "email",
+            "city"
+        ],
+        "types": {
+            "id": "INT",
+            "name": "TEXT",
+            "email": "TEXT",
+            "city": "TEXT"
+        },
+        "data": [
+            [
+                1,
+                "Ram",
+                "r@x.com",
+                "Chennai"
+            ],
+            [
+                2,
+                "Priya",
+                "p@x.com",
+                "Chennai"
+            ]
+        ],
+        "rules": {
+            "primary_key": "id",
+            "unique": [
+                "email"
+            ],
+            "not_null": [
+                "name"
+            ],
+            "defaults": {
+                "city": "Chennai"
+            },
+            "default_now": [],
+            "auto": "id"
+        },
+        "indexes": [
+            "city"
+        ]
+    }
+}

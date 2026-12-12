@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Own_LocalDB</title>
+<style>
+:root{--bg:#f6f7f9;--panel:#fff;--ink:#1d2330;--mute:#667085;--line:#e2e5eb;--accent:#2557d6;--accent-ink:#fff;--bad:#b42318;--good:#067647;--code:#f1f3f7}
+@media (prefers-color-scheme:dark){:root{--bg:#12151c;--panel:#1a1e28;--ink:#e8ebf2;--mute:#98a2b3;--line:#2a2f3c;--accent:#6d9bff;--accent-ink:#0b1020;--bad:#f97066;--good:#47cd89;--code:#232837}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{background:var(--accent);color:var(--accent-ink);border:0;border-radius:6px;padding:7px 14px;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button:disabled{opacity:.5;cursor:default}
+input,select,textarea{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:7px 10px;width:100%}
+.hidden{display:none!important}
+#login{max-width:340px;margin:12vh auto;padding:0 16px}
+#login h1{margin:0 0 4px}
+#login .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px;display:grid;gap:10px}
+.row{display:flex;gap:8px;align-items:center}
+.msg{color:var(--bad);min-height:1.2em;font-size:14px}.msg.ok{color:var(--good)}
+.link{background:none;border:0;color:var(--accent);padding:0;text-decoration:underline}
+#app{display:grid;grid-template-rows:auto 1fr;height:100vh}
+header{display:flex;gap:12px;align-items:center;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
+header h1{font-size:17px;margin:0;flex:1}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{border-radius:0;background:transparent;color:var(--ink);padding:5px 12px}
+.seg button.on{background:var(--accent);color:var(--accent-ink)}
+main{display:grid;grid-template-columns:230px 1fr;min-height:0}
+aside{background:var(--panel);border-right:1px solid var(--line);padding:12px;overflow:auto}
+aside h2,section h2{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin:14px 0 6px}
+aside h2:first-child{margin-top:0}
+.item{padding:6px 8px;border-radius:6px;cursor:pointer;display:flex;justify-content:space-between;gap:6px;word-break:break-all}
+.item:hover{background:var(--code)}.item.on{background:var(--accent);color:var(--accent-ink)}
+.tag{font-size:11px;opacity:.7}
+section{padding:14px 18px;overflow:auto;display:grid;align-content:start;gap:12px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px}
+.grid{overflow:auto;max-height:42vh}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{position:sticky;top:0;background:var(--panel);color:var(--mute);font-weight:600}
+td.null{color:var(--mute);font-style:italic}
+pre{margin:0;background:var(--code);border-radius:8px;padding:10px;overflow:auto;max-height:36vh;font:13px/1.45 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap}
+.hint{color:var(--mute);font-size:13px}
+.pager{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin-top:8px;color:var(--mute);font-size:13px}
+@media (max-width:760px){main{grid-template-columns:1fr}aside{border-right:0;border-bottom:1px solid var(--line);max-height:34vh}#app{height:auto}}
+</style>
+</head>
+<body>
+
+<div id="login">
+  <h1>Own_LocalDB</h1>
+  <p class="hint">Your private local database. Log in to continue.</p>
+  <form class="card" id="loginForm">
+    <input id="user" placeholder="Username" autocomplete="username" required>
+    <input id="pass" type="password" placeholder="Password (8+ characters)" autocomplete="current-password" required>
+    <button id="loginBtn" type="submit">Log in</button>
+    <div class="msg" id="loginMsg"></div>
+    <div class="hint">New here? <button type="button" class="link" id="regBtn">Create account</button></div>
+  </form>
+</div>
+
+<div id="app" class="hidden">
+  <header>
+    <h1>Own_LocalDB</h1>
+    <div class="seg" id="modeSeg"><button data-m="sql" class="on">SQL</button><button data-m="nosql">NoSQL</button></div>
+    <span class="hint" id="who"></span>
+    <button class="ghost" id="keysBtn">Keys</button>
+    <a class="hint" href="/docs" target="_blank" rel="noopener">API docs</a>
+    <button class="ghost" id="logout">Log out</button>
+  </header>
+  <main>
+    <aside>
+      <h2>Databases</h2>
+      <div id="dbs"></div>
+      <div class="row" style="margin-top:8px"><input id="newDb" placeholder="new_database"><button id="addDb">+</button></div>
+      <div class="msg" id="dbMsg"></div>
+      <h2>Tables</h2>
+      <div id="tables" class="hint">Open a database first.</div>
+    </aside>
+    <section>
+      <div class="panel" id="dataPanel">
+        <h2 style="margin-top:0;text-transform:none;font-size:14px" id="dataTitle">Data</h2>
+        <div class="grid" id="grid"><span class="hint">Pick a table on the left.</span></div>
+        <div class="pager hidden" id="pager"><button class="ghost" id="prev">Prev</button><span id="pageInfo"></span><button class="ghost" id="next">Next</button></div>
+      </div>
+      <div class="panel">
+        <h2 style="margin-top:0">Console</h2>
+        <div class="row"><input id="cmd" placeholder="make users (id INT PRIMARY KEY, name TEXT)    |    ask show all users" autocomplete="off" spellcheck="false"><button id="run">Run</button></div>
+        <div class="row hidden" id="confirm" style="margin-top:8px"><span class="hint">The AI is waiting:</span><button id="yes">yes</button><button class="ghost" id="no">no</button></div>
+        <pre id="out" style="margin-top:8px">Ready. Try: create database demo; use demo</pre>
+      </div>
+      <div class="panel hidden" id="keysPanel">
+        <h2 style="margin-top:0">Project keys</h2>
+        <p class="hint" style="margin:0 0 8px">A key lets one app use one database without your password. Put it in your React / Flutter app's settings. Use <b>read</b> keys in public websites.</p>
+        <div class="row">
+          <select id="keyDb" style="flex:1"></select>
+          <select id="keyAccess" style="width:110px"><option value="write">write</option><option value="read">read</option></select>
+          <input id="keyName" placeholder="label, e.g. my react app" style="flex:2">
+          <button id="keyMake">Create key</button>
+        </div>
+        <div class="msg" id="keyMsg"></div>
+        <pre id="keyShown" class="hidden"></pre>
+        <div id="keyList" style="margin-top:8px"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+let token = "", mode = "sql", db = null, table = null, offset = 0, total = 0;
+const PAGE = 20, hist = []; let hpos = 0;
+try { token = sessionStorage.getItem("xdb_token") || ""; } catch (e) {}
+
+async function api(path, opts = {}) {
+  const res = await fetch(path, {
+    method: opts.method || "GET",
+    headers: Object.assign({"Content-Type": "application/json"}, token ? {Authorization: "Bearer " + token} : {}),
+    body: opts.body ? JSON.stringify(opts.body) : undefined
+  });
+  let data = null; try { data = await res.json(); } catch (e) {}
+  if (res.status === 401 && token) { logout(); }
+  if (!res.ok) throw new Error(data && data.detail ? (typeof data.detail === "string" ? data.detail : "Invalid request") : "Request failed (" + res.status + ")");
+  return data;
+}
+function esc(v) { return String(v).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function say(el, text, ok) { el.textContent = text; el.classList.toggle("ok", !!ok); }
+
+// ---- login ----
+async function doLogin(e) {
+  if (e) e.preventDefault();
+  say($("loginMsg"), "");
+  try {
+    const d = await api("/login", {method: "POST", body: {username: $("user").value.trim(), password: $("pass").value}});
+    token = d.token; try { sessionStorage.setItem("xdb_token", token); } catch (e) {}
+    $("who").textContent = d.username + " (" + d.role + ")";
+    start();
+  } catch (err) { say($("loginMsg"), err.message); }
+}
+async function doRegister() {
+  say($("loginMsg"), "");
+  try {
+    const d = await api("/register", {method: "POST", body: {username: $("user").value.trim(), password: $("pass").value}});
+    say($("loginMsg"), d.message + " Now log in.", true);
+  } catch (err) { say($("loginMsg"), err.message); }
+}
+function logout() {
+  token = ""; try { sessionStorage.removeItem("xdb_token"); } catch (e) {}
+  $("app").classList.add("hidden"); $("login").classList.remove("hidden");
+}
+async function start() {
+  $("login").classList.add("hidden"); $("app").classList.remove("hidden");
+  if (!$("who").textContent) { try { const m = await api("/me"); $("who").textContent = m.username + " (" + m.role + ")"; } catch (e) { return; } }
+  await refreshDbs(); await consoleCall("");
+}
+
+// ---- sidebar ----
+async function refreshDbs() {
+  try {
+    const list = await api("/api/databases?mode=" + mode);
+    $("dbs").innerHTML = list.length ? "" : '<span class="hint">None yet. Create one below.</span>';
+    list.forEach(d => {
+      const el = document.createElement("div");
+      el.className = "item" + (d.name === db ? " on" : "");
+      el.innerHTML = "<span>" + esc(d.name) + '</span><span class="tag">' + esc(d.type) + "</span>";
+      el.onclick = () => openDb(d.name);
+      $("dbs").appendChild(el);
+    });
+  } catch (err) { say($("dbMsg"), err.message); }
+}
+async function openDb(name) {
+  const r = await consoleCall("use " + name, true);
+  if (r && r.database === name) { db = name; table = null; await refreshDbs(); await refreshTables(); clearGrid(); }
+}
+async function refreshTables() {
+  $("tables").innerHTML = "";
+  if (!db) { $("tables").textContent = "Open a database first."; return; }
+  try {
+    const d = await api("/api/db/" + encodeURIComponent(db) + "/tables");
+    if (!d.tables.length) { $("tables").innerHTML = '<span class="hint">No tables yet. Use the console: make ...</span>'; return; }
+    d.tables.forEach(t => {
+      const el = document.createElement("div");
+      el.className = "item" + (t.name === table ? " on" : "");
+      el.innerHTML = "<span>" + esc(t.name) + '</span><span class="tag">' + t.rows + "</span>";
+      el.onclick = () => { table = t.name; offset = 0; refreshTables(); loadRows(); };
+      $("tables").appendChild(el);
+    });
+  } catch (err) { $("tables").textContent = err.message; }
+}
+function clearGrid() { $("grid").innerHTML = '<span class="hint">Pick a table on the left.</span>'; $("pager").classList.add("hidden"); $("dataTitle").textContent = "Data"; }
+
+// ---- data grid (uses the REST API, like any app would) ----
+async function loadRows() {
+  if (!db || !table) return;
+  try {
+    const d = await api("/api/db/" + encodeURIComponent(db) + "/tables/" + encodeURIComponent(table) + "/rows?limit=" + PAGE + "&offset=" + offset);
+    total = d.total; $("dataTitle").textContent = table + " (" + total + " rows)";
+    if (!d.rows.length) { $("grid").innerHTML = '<span class="hint">No rows.</span>'; }
+    else {
+      let h = "<table><thead><tr>" + d.columns.map(c => "<th>" + esc(c) + "</th>").join("") + "</tr></thead><tbody>";
+      d.rows.forEach(r => { h += "<tr>" + d.columns.map(c => {
+        const v = r[c]; return v === null || v === undefined ? '<td class="null">null</td>' : "<td>" + esc(typeof v === "object" ? JSON.stringify(v) : v) + "</td>"; }).join("") + "</tr>"; });
+      $("grid").innerHTML = h + "</tbody></table>";
+    }
+    $("pager").classList.toggle("hidden", total <= PAGE);
+    $("pageInfo").textContent = (offset + 1) + "-" + Math.min(offset + PAGE, total) + " of " + total;
+    $("prev").disabled = offset === 0; $("next").disabled = offset + PAGE >= total;
+  } catch (err) { $("grid").textContent = err.message; }
+}
+
+// ---- console ----
+async function consoleCall(command, quiet) {
+  try {
+    const d = await api("/api/console", {method: "POST", body: {mode, command}});
+    if (command && !quiet) $("out").textContent = d.output || "(done)";
+    $("confirm").classList.toggle("hidden", !d.waiting_for_confirmation);
+    if (quiet && d.output && !d.output.startsWith("Using database")) $("out").textContent = d.output;
+    return d;
+  } catch (err) { $("out").textContent = err.message; return null; }
+}
+async function runCmd(text) {
+  text = (text || $("cmd").value).trim(); if (!text) return;
+  hist.push(text); hpos = hist.length; $("cmd").value = "";
+  const d = await consoleCall(text);
+  if (!d) return;
+  if (d.database && d.database !== db) { db = d.database; }
+  await refreshDbs(); await refreshTables(); if (table) loadRows();
+}
+
+// ---- project keys ----
+async function refreshKeys() {
+  try {
+    const dbs = await api("/api/databases");
+    $("keyDb").innerHTML = dbs.map(d => "<option>" + esc(d.name) + "</option>").join("");
+    const keys = await api("/api/keys");
+    $("keyList").innerHTML = keys.length ? "" : '<span class="hint">No keys yet.</span>';
+    keys.forEach(k => {
+      const row = document.createElement("div");
+      row.className = "item";
+      row.style.cursor = "default";
+      row.innerHTML = "<span>#" + k.id + " " + esc(k.name) + " - " + esc(k.database) + " (" + esc(k.access) + ") " + esc(k.prefix) +
+        (k.revoked ? ' <span class="tag">revoked</span>' : "") + "</span>";
+      if (!k.revoked) {
+        const b = document.createElement("button"); b.className = "ghost"; b.textContent = "Revoke";
+        b.onclick = async () => { if (confirm("Apps using this key will stop working. Revoke it?")) { await api("/api/keys/" + k.id, {method: "DELETE"}); refreshKeys(); } };
+        row.appendChild(b);
+      }
+      $("keyList").appendChild(row);
+    });
+  } catch (err) { say($("keyMsg"), err.message); }
+}
+$("keysBtn").onclick = () => { $("keysPanel").classList.toggle("hidden"); if (!$("keysPanel").classList.contains("hidden")) refreshKeys(); };
+$("keyMake").onclick = async () => {
+  say($("keyMsg"), ""); $("keyShown").classList.add("hidden");
+  try {
+    const k = await api("/api/keys", {method: "POST", body: {name: $("keyName").value, database: $("keyDb").value, access: $("keyAccess").value}});
+    $("keyShown").textContent = "Copy this now - it cannot be shown again:\n\n" + k.key + "\n\nVITE_XDB_URL=" + location.origin + "\nVITE_XDB_KEY=" + k.key + "\nVITE_XDB_DB=" + k.database;
+    $("keyShown").classList.remove("hidden"); $("keyName").value = ""; refreshKeys();
+  } catch (err) { say($("keyMsg"), err.message); }
+};
+
+// ---- wiring ----
+$("loginForm").addEventListener("submit", doLogin);
+$("regBtn").onclick = doRegister;
+$("logout").onclick = logout;
+$("run").onclick = () => runCmd();
+$("yes").onclick = () => runCmd("yes"); $("no").onclick = () => runCmd("no");
+$("cmd").addEventListener("keydown", e => {
+  if (e.key === "Enter") runCmd();
+  else if (e.key === "ArrowUp" && hpos > 0) { hpos--; $("cmd").value = hist[hpos]; e.preventDefault(); }
+  else if (e.key === "ArrowDown" && hpos < hist.length) { hpos++; $("cmd").value = hist[hpos] || ""; e.preventDefault(); }
+});
+$("prev").onclick = () => { offset = Math.max(0, offset - PAGE); loadRows(); };
+$("next").onclick = () => { offset += PAGE; loadRows(); };
+$("addDb").onclick = async () => {
+  say($("dbMsg"), "");
+  const name = $("newDb").value.trim(); if (!name) return;
+  try { await api("/api/databases", {method: "POST", body: {name}}); $("newDb").value = ""; await refreshDbs(); openDb(name); }
+  catch (err) { say($("dbMsg"), err.message); }
+};
+$("modeSeg").addEventListener("click", e => {
+  const m = e.target.dataset && e.target.dataset.m; if (!m || m === mode) return;
+  mode = m; db = null; table = null;
+  [...$("modeSeg").children].forEach(b => b.classList.toggle("on", b.dataset.m === m));
+  clearGrid(); refreshDbs(); refreshTables(); consoleCall("");
+  $("out").textContent = "Switched to " + (m === "sql" ? "SQL" : "NoSQL") + " mode.";
+});
+if (token) start();
+</script>
+</body>
+</html>

@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Own_LocalDB demo app</title>
+<style>
+  :root{--bg:#f6f7f9;--card:#fff;--ink:#1d2330;--mute:#667085;--line:#e2e5eb;--accent:#2557d6}
+  @media (prefers-color-scheme:dark){:root{--bg:#12151c;--card:#1a1e28;--ink:#e8ebf2;--mute:#98a2b3;--line:#2a2f3c;--accent:#6d9bff}}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,"Segoe UI",sans-serif}
+  main{max-width:640px;margin:0 auto;padding:24px 16px;display:grid;gap:14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;display:grid;gap:10px}
+  h1{margin:0;font-size:20px} h2{margin:0;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
+  input{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px 10px;font:inherit;width:100%;box-sizing:border-box}
+  button{background:var(--accent);color:#fff;border:0;border-radius:6px;padding:8px 14px;font:inherit;cursor:pointer}
+  button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+  .row{display:flex;gap:8px;align-items:center} .row>*:first-child{flex:1}
+  li{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+  ul{list-style:none;margin:0;padding:0} .mute{color:var(--mute);font-size:13px} .err{color:#b42318;min-height:1.2em}
+</style>
+</head>
+<body>
+<main>
+  <h1>Contacts <span class="mute">(a tiny app using Own_LocalDB)</span></h1>
+
+  <div class="card" id="connect">
+    <h2>1. Connect</h2>
+    <input id="url" placeholder="Server URL" value="http://127.0.0.1:8000">
+    <input id="key" placeholder="Project key (xdb_...)">
+    <input id="db" placeholder="Database name" value="demo">
+    <button id="go">Connect</button>
+    <div class="mute">Create the key in the web app (Keys) or with: python -m xdb.admin new-key YOUR_USER demo write</div>
+  </div>
+
+  <div class="card" id="app" hidden>
+    <h2>2. Contacts</h2>
+    <form class="row" id="add"><input id="name" placeholder="Name" required><input id="city" placeholder="City"><button>Add</button></form>
+    <div class="row"><input id="search" placeholder="Search by name..."><button class="ghost" id="reload">Reload</button></div>
+    <ul id="list"></ul>
+    <div class="mute" id="count"></div>
+  </div>
+  <div class="err" id="err"></div>
+</main>
+
+<script type="module">
+import { XdbClient } from "../xdb-client.js";
+const $ = id => document.getElementById(id);
+let db;
+
+function fail(e) { $("err").textContent = e.message; }
+
+async function load() {
+  $("err").textContent = "";
+  const q = $("search").value.trim();
+  let t = db.table("contacts").orderBy("name");
+  if (q) t = t.where("name like ?", ["%" + q + "%"]);        // ? values are escaped for you
+  const { rows, total } = await t.get();
+  const list = $("list"); list.replaceChildren();
+  for (const r of rows) {
+    const li = document.createElement("li");
+    const label = document.createElement("span");
+    label.textContent = r.name + (r.city ? " - " + r.city : "");       // textContent: safe even for <script> text
+    const del = document.createElement("button"); del.className = "ghost"; del.textContent = "Delete";
+    del.onclick = async () => { try { await db.table("contacts").where("id = ?", [r.id]).remove(); await load(); } catch (e) { fail(e); } };
+    li.append(label, del); list.append(li);
+  }
+  $("count").textContent = total + " contact(s)";
+}
+
+$("go").onclick = async () => {
+  try {
+    db = new XdbClient({ url: $("url").value, apiKey: $("key").value.trim(), database: $("db").value.trim() });
+    const have = (await db.tables()).tables.map(t => t.name);
+    if (!have.includes("contacts"))                                  // first run: create the table
+      await db.execute("make contacts (id INT PRIMARY KEY AUTO_INCREMENT, name TEXT NOT NULL, city TEXT)");
+    $("app").hidden = false; $("connect").hidden = true;
+    await load();
+  } catch (e) { fail(e); }
+};
+$("add").onsubmit = async ev => {
+  ev.preventDefault();
+  try { await db.table("contacts").insert({ name: $("name").value, city: $("city").value || null }); $("name").value = ""; $("city").value = ""; await load(); }
+  catch (e) { fail(e); }
+};
+$("search").oninput = () => load().catch(fail);
+$("reload").onclick = () => load().catch(fail);
+</script>
+</body>
+</html>

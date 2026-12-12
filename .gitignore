@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+users.db
+Downloads/*
+!Downloads/.gitkeep
+.xdb_secret
+users.db
+data/
+.venv/
+t.json

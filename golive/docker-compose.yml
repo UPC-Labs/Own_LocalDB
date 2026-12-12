@@ -1,0 +1,11 @@
+services:
+  xdb:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "8000:8000"          # plain http. Add a domain (see README-DEPLOY.md) to get https.
+    volumes:
+      - xdb_state:/var/lib/xdb
+volumes:
+  xdb_state: {}

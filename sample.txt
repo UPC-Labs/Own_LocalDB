@@ -1,0 +1,29 @@
+create database college;
+use college;
+make students (id INT, name TEXT, city TEXT, marks FLOAT);
+show tables;
+include students (1,'Ram','Chennai',88.5),(2,'Priya','Madurai',92),(3,'Anu','Salem',70);
+select * from students;
+select name, marks from students where marks > 80 order by marks desc;
+update students set marks = 95 where id = 3;
+select * from students where id = 3;
+exclude from students where id = 2;
+select count(*), avg(marks) from students;
+export college as college_backup in sqlite;
+exit college;
+
+
+
+create database shop;
+use shop;
+make products;
+include products [{name:'Pen', price:10, stock:100},{name:'Book', price:50}];
+select * from products;
+select name from products where price > 20;
+update products set price = 12 where name = 'Pen';
+count products;
+delete from products where name = 'Book';
+select * from products;
+export shop as shop_backup in json;
+
+python -m pytest -q

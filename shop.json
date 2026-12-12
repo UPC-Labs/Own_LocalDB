@@ -1,0 +1,36 @@
+{
+    "students": {
+        "columns": [
+            "id",
+            "name",
+            "city",
+            "marks"
+        ],
+        "types": {
+            "id": "INT",
+            "name": "TEXT",
+            "city": "TEXT",
+            "marks": "FLOAT"
+        },
+        "data": [
+            [
+                1,
+                "Ram",
+                "Chennai, India",
+                88.5
+            ],
+            [
+                2,
+                "Priya",
+                "Madurai",
+                92.0
+            ],
+            [
+                3,
+                "O'Neil",
+                null,
+                70.25
+            ]
+        ]
+    }
+}

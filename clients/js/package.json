@@ -1,0 +1,9 @@
+{
+  "name": "xdb-client",
+  "version": "0.1.0",
+  "description": "JavaScript client for Own_LocalDB",
+  "type": "module",
+  "main": "xdb-client.js",
+  "types": "xdb-client.d.ts",
+  "files": ["xdb-client.js", "xdb-client.d.ts"]
+}

@@ -1,0 +1,28 @@
+Table: users
+id,name,city
+1,Ram,Chennai
+2,Mani,Madurai
+
+Table: todos
+id,title,done
+1,"it's ""quoted""",1
+2, exclude todos,0
+
+Table: places
+id,name,about
+1,Annapoorna,vegetarian restaurant in Chennai serving South Indian meals
+2,Marina Beach,long sandy beach on the Chennai coast
+3,Meenakshi Temple,historic temple in Madurai
+
+Table: people
+id,name,city,age
+1,a,Chennai,20
+2,b,chennai,21
+3,c,Chennai ,22
+4,d,Salem,23
+5,e,Salem,24
+6,f,Salem,25
+7,g,Salem,26
+8,h,Salem,27
+9,i,Salem,900
+

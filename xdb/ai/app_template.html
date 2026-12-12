@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>App</title>
+<style>
+:root{--bg:#f6f7f9;--panel:#fff;--ink:#1d2330;--mute:#667085;--line:#e2e5eb;--accent:#2557d6;--accent-ink:#fff;--bad:#b42318}
+@media (prefers-color-scheme:dark){:root{--bg:#12151c;--panel:#1a1e28;--ink:#e8ebf2;--mute:#98a2b3;--line:#2a2f3c;--accent:#6d9bff;--accent-ink:#0b1020;--bad:#f97066}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{padding:18px 20px;background:var(--panel);border-bottom:1px solid var(--line)}
+header h1{margin:0;font-size:22px}header p{margin:2px 0 0;color:var(--mute)}
+nav{display:flex;gap:6px;padding:10px 20px;flex-wrap:wrap}
+nav button{background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:6px 14px;cursor:pointer;font:inherit}
+nav button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+main{max-width:980px;margin:0 auto;padding:0 20px 40px;display:grid;gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+.card h2{margin:0 0 10px;font-size:15px}
+form{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;align-items:end}
+label{display:grid;gap:3px;font-size:12px;color:var(--mute)}
+input,textarea,select{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:7px 9px;width:100%}
+button.go{background:var(--accent);color:var(--accent-ink);border:0;border-radius:6px;padding:8px 14px;cursor:pointer;font:inherit}
+button.small{background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:3px 9px;cursor:pointer;font:inherit;font-size:13px}
+button.danger{color:var(--bad)}
+.wrap{overflow:auto}table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);white-space:nowrap;max-width:320px;overflow:hidden;text-overflow:ellipsis}
+th{color:var(--mute);font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.msg{min-height:1.3em;font-size:14px;color:var(--bad)}.msg.ok{color:#067647}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.hint{color:var(--mute);font-size:13px}
+footer{text-align:center;color:var(--mute);font-size:12px;padding:20px}
+</style>
+</head>
+<body>
+<header><h1 id="title">Loading...</h1><p id="tagline"></p></header>
+<nav id="tabs"></nav>
+<main>
+  <div class="card"><h2 id="formTitle"></h2><form id="form"></form><div class="msg" id="msg"></div></div>
+  <div class="card">
+    <div class="row"><input id="find" placeholder="Search this page of rows..." style="max-width:260px"><span class="hint" id="count"></span>
+      <span style="flex:1"></span><button class="small" id="prev">Prev</button><button class="small" id="next">Next</button></div>
+    <div class="wrap" id="grid"></div>
+  </div>
+</main>
+<footer>Made with Own_LocalDB</footer>
+<script src="config.js"></script>
+<script>
+"use strict";
+const C = window.XDB_APP || {};
+const $ = id => document.getElementById(id);
+const PAGE = 20;
+let tables = [], cur = null, offset = 0, total = 0, rows = [], editing = null;
+
+function lit(v) {                      // a value as safe condition text: ' becomes ''
+  if (v === null || v === undefined) return "null";
+  if (typeof v === "number") return String(v);
+  return "'" + String(v).replace(/'/g, "''") + "'";
+}
+async function api(path, method, body) {
+  const res = await fetch((C.url || "") + path, {method: method || "GET",
+    headers: {"Content-Type": "application/json", "X-API-Key": C.key || ""}, body: body ? JSON.stringify(body) : undefined});
+  let data = null; try { data = await res.json(); } catch (e) {}
+  if (!res.ok) throw new Error(data && typeof data.detail === "string" ? data.detail : "Request failed (" + res.status + ")");
+  return data;
+}
+const base = () => "/api/db/" + encodeURIComponent(C.database) + "/tables/" + encodeURIComponent(cur.name);
+const isPk = c => /PRIMARY KEY/i.test(c.rules || "");
+const isAuto = c => /AUTO_INCREMENT/i.test(c.rules || "") || /CURRENT_TIMESTAMP/i.test(c.rules || "");
+const pk = () => cur.columns.find(isPk);
+const nice = s => s.replace(/_/g, " ").replace(/^./, c => c.toUpperCase());
+function say(t, ok) { $("msg").textContent = t || ""; $("msg").className = "msg" + (ok ? " ok" : ""); }
+
+function convert(col, text) {
+  if (text === "") return null;
+  if (col.type === "INT") { const n = Number(text); if (!Number.isInteger(n)) throw new Error(nice(col.name) + " must be a whole number."); return n; }
+  if (col.type === "FLOAT") { const n = Number(text); if (Number.isNaN(n)) throw new Error(nice(col.name) + " must be a number."); return n; }
+  return text;
+}
+function buildForm() {
+  const f = $("form"); f.innerHTML = "";
+  $("formTitle").textContent = (editing ? "Edit " : "Add to ") + nice(cur.name);
+  cur.columns.filter(c => editing ? true : !isAuto(c)).forEach(c => {
+    const l = document.createElement("label"); l.textContent = nice(c.name) + (c.type === "TEXT" ? "" : " (" + c.type.toLowerCase() + ")");
+    const inp = document.createElement("input"); inp.name = c.name;
+    if (c.type === "INT" || c.type === "FLOAT") { inp.type = "number"; inp.step = c.type === "INT" ? "1" : "any"; }
+    if (editing) { inp.value = editing[c.name] === null || editing[c.name] === undefined ? "" : editing[c.name]; if (isPk(c)) inp.disabled = true; }
+    l.appendChild(inp); f.appendChild(l);
+  });
+  const b = document.createElement("button"); b.className = "go"; b.type = "submit"; b.textContent = editing ? "Save changes" : "Add"; f.appendChild(b);
+  if (editing) { const x = document.createElement("button"); x.type = "button"; x.className = "small"; x.textContent = "Cancel"; x.onclick = () => { editing = null; buildForm(); say(""); }; f.appendChild(x); }
+}
+$("form").onsubmit = async e => {
+  e.preventDefault(); say("");
+  try {
+    const vals = {};
+    cur.columns.forEach(c => { const el = $("form").elements[c.name]; if (!el || el.disabled) return; const v = convert(c, el.value.trim()); if (!(v === null && !editing && isAuto(c))) vals[c.name] = v; });
+    if (editing) {
+      const key = pk(); delete vals[key.name];
+      await api(base() + "/rows?where=" + encodeURIComponent(key.name + " = " + lit(editing[key.name])), "PATCH", {set: vals});
+      say("Saved.", true); editing = null;
+    } else {
+      if (!Object.keys(vals).length) throw new Error("Fill in at least one field.");
+      await api(base() + "/rows", "POST", {values: vals}); say("Added.", true);
+    }
+    buildForm(); await load();
+  } catch (err) { say(err.message); }
+};
+function render() {
+  const q = $("find").value.trim().toLowerCase(), g = $("grid"); g.innerHTML = "";
+  const shown = rows.filter(r => !q || cur.columns.some(c => String(r[c.name] ?? "").toLowerCase().includes(q)));
+  $("count").textContent = total + " row(s)" + (q ? ", " + shown.length + " match on this page" : "");
+  $("prev").disabled = offset === 0; $("next").disabled = offset + PAGE >= total;
+  if (!shown.length) { g.innerHTML = '<p class="hint">Nothing here yet.</p>'; return; }
+  const t = document.createElement("table"), h = document.createElement("tr"), key = pk();
+  cur.columns.forEach(c => { const th = document.createElement("th"); th.textContent = nice(c.name); h.appendChild(th); });
+  if (key) h.appendChild(document.createElement("th"));
+  t.appendChild(h);
+  shown.forEach(r => {
+    const tr = document.createElement("tr");
+    cur.columns.forEach(c => { const td = document.createElement("td"); td.textContent = r[c.name] === null || r[c.name] === undefined ? "" : r[c.name]; tr.appendChild(td); });
+    if (key) {
+      const td = document.createElement("td"), e = document.createElement("button"), d = document.createElement("button");
+      e.className = "small"; e.textContent = "Edit"; e.onclick = () => { editing = r; buildForm(); say(""); window.scrollTo({top: 0, behavior: "smooth"}); };
+      d.className = "small danger"; d.textContent = "Delete"; d.style.marginLeft = "6px";
+      d.onclick = async () => {
+        if (!confirm("Delete this row?")) return;
+        try { await api(base() + "/rows?where=" + encodeURIComponent(key.name + " = " + lit(r[key.name])), "DELETE"); say("Deleted.", true); await load(); }
+        catch (err) { say(err.message); }
+      };
+      td.appendChild(e); td.appendChild(d); tr.appendChild(td);
+    }
+    t.appendChild(tr);
+  });
+  g.appendChild(t);
+}
+async function load() {
+  try {
+    const key = pk();
+    const d = await api(base() + "/rows?limit=" + PAGE + "&offset=" + offset + (key ? "&order=-" + encodeURIComponent(key.name) : ""));
+    rows = d.rows; total = d.total; render();
+  } catch (err) { $("grid").textContent = err.message; }
+}
+function pick(t) {
+  cur = t; offset = 0; editing = null; $("find").value = ""; say("");
+  document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.textContent === nice(t.name)));
+  buildForm(); load();
+}
+$("prev").onclick = () => { offset = Math.max(0, offset - PAGE); load(); };
+$("next").onclick = () => { offset += PAGE; load(); };
+$("find").oninput = render;
+(async function start() {
+  document.title = C.title || "App"; $("title").textContent = C.title || "App"; $("tagline").textContent = C.tagline || "";
+  try {
+    tables = (await api("/api/db/" + encodeURIComponent(C.database) + "/tables")).tables;
+    if (!tables.length) throw new Error("This app has no tables yet.");
+    tables.forEach(t => { const b = document.createElement("button"); b.textContent = nice(t.name); b.onclick = () => pick(t); $("tabs").appendChild(b); });
+    pick(tables[0]);
+  } catch (err) { $("title").textContent = C.title || "App"; say("Could not reach the database: " + err.message); }
+})();
+</script>
+</body>
+</html>
