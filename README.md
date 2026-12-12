@@ -11,7 +11,7 @@ Python 3.11+ | works on a normal CPU laptop | no paid AI needed | 657 automated 
 Open **PowerShell** (not as administrator) and run:
 
 ```powershell
-irm https://raw.githubusercontent.com/its-dhaya/Own_LocalDB/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/YOUR_GITHUB_USER/Own_LocalDB/main/install.ps1 | iex
 ```
 
 > Replace `YOUR_GITHUB_USER` with the GitHub account that hosts this project (the repository must be **public** for `irm` to download it). No GitHub? Use the zip: `.\install.ps1 -FromZip C:\path\Own_LocalDB.zip`. See [docs/00-install.md](docs/00-install.md).
