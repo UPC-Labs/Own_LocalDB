@@ -36,7 +36,7 @@ def out(workdir, name):
 
 def test_every_format_writes_the_right_extension(filled, workdir):
     expected = {"csv": "csv", "json": "json", "sql": "sql", "mysql": "sql", "postgres": "sql",
-                "postgresql": "sql", "sqlite": "sql", "mongo": "js", "mongodb": "js"}
+                "postgresql": "sql", "sqlite": "sql", "mongo": "js", "mongodb": "js", "xml": "xml"}
     for fmt, ext in expected.items():
         msg = filled.execute(f"export t as f_{fmt} in {fmt}")
         assert "successfully exported" in msg, msg
@@ -45,7 +45,7 @@ def test_every_format_writes_the_right_extension(filled, workdir):
 
 
 def test_unknown_format_is_refused(filled):
-    assert "Unsupported file format" in filled.execute("export t as x in xml")
+    assert "Unsupported file format" in filled.execute("export t as x in yaml")
 
 
 def test_sqlite_script_gives_identical_data(filled, workdir):

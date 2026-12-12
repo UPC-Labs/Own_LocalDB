@@ -308,7 +308,7 @@ function buildExport(tab) {
   const names = {postgres: "PostgreSQL", mysql: "MySQL", sqlite: "SQLite", xdb: "xdb commands"};
   const seg = h("div", {class: "seg"}, Object.keys(names).map(k => h("button", {class: k === st.dialect ? "on" : "", "data-d": k, text: names[k], onclick: () => { st.dialect = k; [...seg.children].forEach(b => b.classList.toggle("on", b.dataset.d === k)); load(); }})));
   const fk = h("input", {type: "checkbox", onchange: e => { st.fk = e.target.checked; load(); }});
-  const fmt = h("select", {class: "inp", style: "width:150px", "aria-label": "Format"}, ["sqlite", "mysql", "postgres", "mongo", "csv", "json"].map(f => h("option", {text: f})));
+  const fmt = h("select", {class: "inp", style: "width:150px", "aria-label": "Format"}, ["sqlite", "mysql", "postgres", "mongo", "csv", "json", "xml"].map(f => h("option", {text: f})));
   async function load() {
     msg.textContent = ""; if (!S.db) { clear(code).textContent = "Open a database first."; return; }
     fk.parentNode.classList.toggle("hidden", st.dialect === "xdb");

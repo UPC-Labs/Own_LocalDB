@@ -3,13 +3,13 @@
     export <db> as <file> in <FORMAT>
 
 CSV and JSON are readable by anything. MYSQL, POSTGRES and SQLITE write a SQL
-script for that database. MONGO writes a mongosh script. SQL is the old name
+script for that database. MONGO writes a mongosh script. XML writes one XML file. SQL is the old name
 for MYSQL. Files go to the project's Downloads folder (a logged-in user gets Downloads/<username>/).
 """
 import os
 
 from ..errors import XdbError
-from . import csv_json, mongo, sqlfile
+from . import csv_json, mongo, sqlfile, xml_file
 from .common import tables_of, write_file
 
 # format typed by the user -> (canonical name, file extension, label)
@@ -23,6 +23,7 @@ FORMATS = {
     "SQLITE": ("SQLITE", "sql", "SQLite SQL script"),
     "MONGO": ("MONGO", "js", "MongoDB (mongosh) script"),
     "MONGODB": ("MONGO", "js", "MongoDB (mongosh) script"),
+    "XML": ("XML", "xml", "XML"),
 }
 
 
@@ -47,6 +48,8 @@ def export(s, cmd):
         csv_json.write_json(path, tables, s.db, s.mode)
         if s.mode == "sql":
             label = "NoSQL-ready JSON"
+    elif kind == "XML":
+        xml_file.write_xml(path, name, s.mode, tables)
     elif kind == "MONGO":
         write_file(path, mongo.build_script(name, tables))
     else:

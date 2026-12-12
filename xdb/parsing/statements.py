@@ -68,7 +68,7 @@ class StatementParser:
         ftok = c.next()
         fmt = ftok.value.upper() if ftok.kind == "WORD" else ""
         if fmt not in EXPORT_FORMATS:
-            raise XdbError("Error: Unsupported file format. Use CSV, JSON, MYSQL, POSTGRES, SQLITE or MONGO.")
+            raise XdbError("Error: Unsupported file format. Use CSV, JSON, MYSQL, POSTGRES, SQLITE, MONGO or XML.")
         return Command("export", {"db": db, "file": fname, "fmt": fmt})
 
     def _cmd_import(self):

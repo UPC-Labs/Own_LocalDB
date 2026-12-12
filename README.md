@@ -2,7 +2,7 @@
 
 **Your own database, on your own computer.** Write SQL or MongoDB-style commands (even in Tanglish), browse your data in a modern web workbench, connect your React/Flutter app, and ask an AI that runs **locally** (Ollama, free, nothing leaves your laptop) to design, query, clean and explain your data.
 
-Python 3.11+ | works on a normal CPU laptop | no paid AI needed | 652 automated tests
+Python 3.11+ | works on a normal CPU laptop | no paid AI needed | 657 automated tests
 
 ---
 
@@ -42,7 +42,7 @@ Two things start together: the web server (web app at `/ui`, API docs at `/docs`
 python -m pytest -q
 ```
 
-Expected: **652 passed** (a test or two may be skipped depending on your computer). Each feature has its own smaller test command in its guide below.
+Expected: **657 passed** (a test or two may be skipped depending on your computer). Each feature has its own smaller test command in its guide below.
 
 ---
 
@@ -54,7 +54,7 @@ Every guide has: what it is in plain words, install/setup, how to run it, how to
 |---|---|---|---|
 | 0 | [Install and run](docs/00-install.md) | One-line installer, manual install, env variables, data folders, troubleshooting, uninstall | - |
 | 1 | [Core database](docs/01-core-database.md) | SQL and NoSQL modes, queries, JOIN, GROUP BY, rules, indexes, transactions, crash-safe files, Tanglish | 194 |
-| 2 | [Import and export](docs/02-import-export.md) | CSV, JSON, SQL <-> MySQL, PostgreSQL, SQLite, MongoDB | 47 |
+| 2 | [Import and export](docs/02-import-export.md) | CSV, JSON, SQL <-> MySQL, PostgreSQL, SQLite, MongoDB; export to XML | 52 |
 | 3 | [Accounts and security](docs/03-accounts-security.md) | Users, roles, private data per user, tokens, rate limits | 66 |
 | 4 | [AI assistant](docs/04-ai-assistant.md) | Ask in plain English, design schemas, fix errors (Ollama) | 80 |
 | 5 | [REST API](docs/05-rest-api.md) | Every feature over HTTP with docs at `/docs` | 49 |
@@ -68,7 +68,7 @@ Every guide has: what it is in plain words, install/setup, how to run it, how to
 | 13 | [App Builder](docs/13-app-builder.md) | One sentence -> database + working web page | 24 |
 | 14 | [Workbench](docs/14-workbench.md) | Navigator, data editor, ER diagram, table designer, query editor, SQL export | 14 |
 
-(The 652 total also includes shared tests that belong to no single guide.)
+(The 657 total also includes shared tests that belong to no single guide.)
 
 ## 5. A 2-minute taste
 
@@ -123,7 +123,7 @@ Own_LocalDB/
 |   |-- diagram.py        ER diagram data and SQL (DDL) export
 |   |-- deploy.py         go-live bundle and backups
 |   `-- admin.py          user and key admin tool
-|-- tests/                mirrors xdb/ (652 tests)
+|-- tests/                mirrors xdb/ (657 tests)
 `-- Downloads/            exported files land here (per user)
 ```
 

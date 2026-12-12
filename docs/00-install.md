@@ -203,7 +203,7 @@ cd $HOME\Own_LocalDB
 python -m pytest -q
 ```
 
-Expected: **652 passed** (a test or two are skipped on Windows or without Node.js; that is normal). It takes about 2 minutes and does not need Ollama: the AI tests use a stand-in AI.
+Expected: **657 passed** (a test or two are skipped on Windows or without Node.js; that is normal). It takes about 2 minutes and does not need Ollama: the AI tests use a stand-in AI.
 
 ## H. Troubleshooting
 

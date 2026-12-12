@@ -6,4 +6,4 @@ DB_RE = re.compile(r"^[\w-]+$")           # database names
 FILE_RE = re.compile(r"^[\w-][\w.-]*$")   # export file names
 
 SUPPORTED_TYPES = ("INT", "FLOAT", "TEXT", "TIMESTAMP")
-EXPORT_FORMATS = ("CSV", "JSON", "SQL", "MYSQL", "POSTGRES", "POSTGRESQL", "SQLITE", "MONGO", "MONGODB")
+EXPORT_FORMATS = ("CSV", "JSON", "SQL", "MYSQL", "POSTGRES", "POSTGRESQL", "SQLITE", "MONGO", "MONGODB", "XML")
